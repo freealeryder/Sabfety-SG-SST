@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema SG-SST Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* ESTILOS GENERALES */
+        :root { --primary: #2c3e50; --accent: #3498db; --light: #ecf0f1; --success: #27ae60; --danger: #e74c3c; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: #f4f7f6; height: 100vh; overflow: hidden; }
+
+        /* PANTALLA DE LOGIN */
+        #loginScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--primary); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .login-box { background: white; padding: 40px; border-radius: 10px; text-align: center; width: 300px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        .login-box input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; }
+        .login-btn { width: 100%; padding: 10px; background: var(--accent); color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        .login-btn:hover { background: #2980b9; }
+
+        /* DASHBOARD (OCULTO POR DEFECTO) */
+        #dashboardScreen { display: none; height: 100%; display: flex; } /* Flex para sidebar + content */
+        
+        /* Sidebar */
+        .sidebar { width: 250px; background: var(--primary); color: white; display: flex; flex-direction: column; padding: 20px; height: 100%; box-sizing: border-box; }
+        .logo { font-size: 24px; font-weight: bold; margin-bottom: 40px; }
+        .logo span { color: var(--accent); }
+        .sidebar ul { list-style: none; padding: 0; }
+        .sidebar li { margin-bottom: 15px; cursor: pointer; padding: 10px; border-radius: 5px; transition: 0.3s; color: #bdc3c7; }
+        .sidebar li:hover, .sidebar li.active { background: rgba(255,255,255,0.1); color: white; }
+        .sidebar li i { margin-right: 10px; width: 20px; }
+
+        /* Main Content */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; background: #f4f7f6; }
+        .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        
+        /* Cards & Sections */
+        .content-section { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; display: none; animation: fadeIn 0.4s; }
+        .content-section.active { display: block; }
+
+        /* Elementos UI */
+        textarea, input[type="text"], input[type="number"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-bottom: 10px; box-sizing: border-box; }
+        .btn-action { background: var(--accent); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
+        
+        /* Estilos Específicos ADMIN vs USER */
+        .admin-badge { background: var(--danger); color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-left: 10px; }
+        .user-badge { background: var(--success); color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; margin-left: 10px; }
+        
+        /* Admin Controls */
+        .admin-controls-box { border: 2px dashed var(--danger); background: #fff5f5; padding: 15px; margin-top: 20px; border-radius: 8px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <!-- 1. PANTALLA DE LOGIN -->
+    <div id="loginScreen">
+        <div class="login-box">
+            <h2 style="color: var(--primary);">SG-SST <span style="color: var(--accent);">Pro</span></h2>
+            <p style="color: #7f8c8d; font-size: 14px;">Inicia sesión para acceder</p>
+            
+            <input type="text" id="usernameInput" placeholder="Usuario (admin o user)">
+            <input type="password" id="passwordInput" placeholder="Contraseña">
+            
+            <button onclick="login()" class="login-btn">Ingresar</button>
+            
+            <p style="font-size: 12px; color: #999; margin-top: 15px;">
+                <strong>Prueba:</strong>
+                Usuario: user / 1234
+            </p>
+        </div>
+    </div>
+
+    <!-- 2. PANTALLA DEL DASHBOARD (Se muestra tras login) -->
+    <div id="dashboardScreen" style="display: none;"> <!-- Oculto inicialmente -->
+        
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <div class="logo">SG-SST <span>Pro</span></div>
+            <ul>
+                <li class="active" onclick="showSection('resumen')"><i class="fas fa-home"></i> Resumen</li>
+                <li onclick="showSection('documentos')"><i class="fas fa-file-alt"></i> Documentos</li>
+                <li onclick="showSection('estadisticas')"><i class="fas fa-chart-line"></i> Estadísticas</li>
+                <li onclick="logout()"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</li>
+            </ul>
+        </div>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <div class="main-content">
+            <header class="dash-header">
+                <div>
+                    <h2 id="welcomeTitle">Bienvenido</h2>
+                    <p id="roleDisplay" style="color: gray;">Rol: --</p>
+                </div>
+                <div class="user-profile">
+                    <i class="fas fa-user-circle fa-2x" style="color: var(--primary);"></i>
+                </div>
+            </header>
+
+            <!-- VISTA: RESUMEN Y COMENTARIOS -->
+            <div id="resumen" class="content-section active">
+                <h3><i class="fas fa-comments"></i> Centro de Reportes</h3>
+                
+                <!-- Solo visible para USUARIO: Formulario de envío -->
+                <div id="userCommentForm" style="display: none;">
+                    <p>Envía un reporte sobre tu trabajo:</p>
+                    <textarea id="commentText" placeholder="Escribe tu reporte aquí..."></textarea>
+                    <button onclick="submitComment()" class="btn-action">Enviar Reporte</button>
+                </div>
+
+                <!-- Visible para AMBOS: Lista de reportes -->
+                <div style="margin-top: 30px;">
+                    <h4>Historial de Reportes (Visible para Admin):</h4>
+                    <div id="commentsList"></div>
+                </div>
+
+                <!-- Solo visible para ADMIN: Responder a reportes (Simulado visualmente) -->
+                <div id="adminReplyZone" style="display: none; margin-top: 20px; padding: 15px; background: #e8f6f3; border-left: 4px solid var(--success);">
+                    <h4><i class="fas fa-check-circle"></i> Zona de Revisión Admin</h4>
+                    <p>Como administrador, puedes ver todos los reportes arriba y contactar a los empleados.</p>
+                </div>
+            </div>
+
+            <!-- VISTA: DOCUMENTOS -->
+            <div id="documentos" class="content-section">
+                <h3><i class="fas fa-folder-open"></i> Gestión Documental</h3>
+
+                <!-- Solo visible para USUARIO: Subir archivos -->
+                <div id="userUploadZone" style="background: #f8f9fa; padding: 20px; border: 2px dashed #ccc; text-align: center; border-radius: 10px; display: none;">
+                    <input type="file" id="fileInput" style="display: none;" onchange="updateFileName()">
+                    <label for="fileInput" class="btn-action" style="background: #95a5a6; cursor: pointer;">
+                        <i class="fas fa-cloud-upload-alt"></i> Seleccionar Archivo
+                    </label>
+                    <p id="fileNameDisplay" style="margin-top: 10px; color: #555;">Ningún archivo seleccionado</p>
+                    <button onclick="uploadFile()" class="btn-action" style="background: var(--success); margin-top: 10px;">Cargar Documento</button>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <h4>Repositorio de Archivos:</h4>
+                    <p id="docsSubtext" style="color: gray; font-size: 0.9em;"></p>
+                    <div id="documentsList"></div>
+                </div>
+            </div>
+
+            <!-- VISTA: ESTADÍSTICAS Y CALIFICACIÓN -->
+            <div id="estadisticas" class="content-section">
+                <h3><i class="fas fa-star"></i> Desempeño y Calificación</h3>
+
+                <!-- VISTA USUARIO: Ver su nota -->
+                <div id="userRatingDisplay" style="text-align: center; padding: 30px; display: none;">
+                    <div id="starsContainer" style="color: #f1c40f; font-size: 3rem; margin-bottom: 10px;"></div>
+                    <h1 id="scoreValue" style="font-size: 4rem; margin: 0; color: var(--primary);">--</h1>
+                    <p id="feedbackText" style="font-style: italic; color: #7f8c8d;"></p>
+                </div>
+
+                <!-- VISTA ADMIN: Poner nota -->
+                <div id="adminRatingControls" class="admin-controls-box" style="display: none;">
+                    <h4 style="color: var(--danger);"><i class="fas fa-user-shield"></i> Panel de Evaluación</h4>
+                    <p>Asigna una calificación al usuario 'User':</p>
+                    <input type="number" id="adminScoreInput" placeholder="Nota (1.0 - 5.0)" min="1" max="5" step="0.1">
+                    <textarea id="adminFeedbackInput" placeholder="Escribe tu retroalimentación aquí..." rows="3"></textarea>
+                    <button onclick="submitRating()" class="btn-action" style="background: var(--danger);">Publicar Calificación</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- LÓGICA JAVASCRIPT -->
+    <script>
+        // Simulamos "Bases de Datos" en localStorage
+        const DB_COMMENTS = 'sgsst_comments';
+        const DB_DOCS = 'sgsst_docs';
+        const DB_RATING = 'sgsst_rating';
+
+        let currentUserRole = null; // 'admin' o 'user'
+
+        // --- 1. SISTEMA DE LOGIN ---
+        function login() {
+            const user = document.getElementById('usernameInput').value.toLowerCase();
+            const pass = document.getElementById('passwordInput').value;
+
+            if (user === 'admin' && pass === '1234') {
+                currentUserRole = 'admin';
+                enterDashboard("Administrador");
+            } else if (user === 'user' && pass === '01sabelly28') {
+                currentUserRole = 'user';
+                enterDashboard("Usuario Empleado");
+            } else {
+                alert("Credenciales incorrectas.\nPrueba: admin/1234 o user/1234");
+            }
+        }
+
+        function enterDashboard(name) {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboardScreen').style.display = 'flex';
+            
+            document.getElementById('welcomeTitle').innerText = "Bienvenido, " + name;
+            
+            // Configurar interfaz según rol
+            if (currentUserRole === 'admin') {
+                document.getElementById('roleDisplay').innerHTML = '<span class="admin-badge">ADMINISTRADOR</span>';
+                
+                // Mostrar controles de Admin
+                document.getElementById('adminReplyZone').style.display = 'block';
+                document.getElementById('adminRatingControls').style.display = 'block';
+                document.getElementById('docsSubtext').innerText = "Viendo todos los archivos subidos por los usuarios.";
+                
+                // Ocultar controles de User
+                document.getElementById('userCommentForm').style.display = 'none';
+                document.getElementById('userUploadZone').style.display = 'none';
+                document.getElementById('userRatingDisplay').style.display = 'none'; // Admin solo ve el panel de control
+
+            } else {
+                document.getElementById('roleDisplay').innerHTML = '<span class="user-badge">EMPLEADO</span>';
+                
+                // Mostrar controles de User
+                document.getElementById('userCommentForm').style.display = 'block';
+                document.getElementById('userUploadZone').style.display = 'block';
+                document.getElementById('userRatingDisplay').style.display = 'block';
+                document.getElementById('docsSubtext').innerText = "Tus archivos cargados.";
+
+                // Ocultar controles de Admin
+                document.getElementById('adminReplyZone').style.display = 'none';
+                document.getElementById('adminRatingControls').style.display = 'none';
+            }
+
+            // Cargar datos
+            loadData();
+        }
+
+        function logout() {
+            location.reload(); // Recargar página para volver al login limpio
+        }
+
+        // --- 2. NAVEGACIÓN ---
+        function showSection(id) {
+            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.sidebar li').forEach(li => li.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            // Truco visual para marcar activo en sidebar (simple)
+            const index = ['resumen', 'documentos', 'estadisticas'].indexOf(id);
+            document.querySelectorAll('.sidebar li')[index].classList.add('active');
+        }
+
+        // --- 3. FUNCIONES DE DATOS ---
+
+        function loadData() {
+            loadComments();
+            loadDocs();
+            loadRating();
+        }
+
+        // --- COMENTARIOS ---
+        function submitComment() {
+            const txt = document.getElementById('commentText').value;
+            if(!txt) return alert("Escribe algo.");
+
+            const comments = JSON.parse(localStorage.getItem(DB_COMMENTS)) || [];
+            comments.unshift({ user: 'Usuario Empleado', text: txt, date: new Date().toLocaleString() });
+            localStorage.setItem(DB_COMMENTS, JSON.stringify(comments));
+            
+            document.getElementById('commentText').value = "";
+            loadComments();
+            alert("Reporte enviado al Admin.");
+        }
+
+        function loadComments() {
+            const list = document.getElementById('commentsList');
+            const data = JSON.parse(localStorage.getItem(DB_COMMENTS)) || [];
+            
+            if(data.length === 0) list.innerHTML = "<small>No hay reportes.</small>";
+            else {
+                list.innerHTML = data.map(c => `
+                    <div style="background:#f9f9f9; padding:10px; border-radius:5px; margin-bottom:10px; border-left: 3px solid var(--accent);">
+                        <strong>${c.user}</strong> <small style="color:gray;">${c.date}</small>
+                        <p style="margin:5px 0;">${c.text}</p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // --- DOCUMENTOS ---
+        function updateFileName() {
+            const input = document.getElementById('fileInput');
+            if(input.files.length > 0) document.getElementById('fileNameDisplay').innerText = input.files[0].name;
+        }
+
+        function uploadFile() {
+            const input = document.getElementById('fileInput');
+            if(input.files.length === 0) return alert("Selecciona archivo.");
+            
+            const docs = JSON.parse(localStorage.getItem(DB_DOCS)) || [];
+            docs.push({ name: input.files[0].name, date: new Date().toLocaleDateString(), uploader: 'Usuario' });
+            localStorage.setItem(DB_DOCS, JSON.stringify(docs));
+
+            alert("Archivo subido.");
+            input.value = "";
+            document.getElementById('fileNameDisplay').innerText = "Ningún archivo seleccionado";
+            loadDocs();
+        }
+
+        function loadDocs() {
+            const list = document.getElementById('documentsList');
+            const data = JSON.parse(localStorage.getItem(DB_DOCS)) || [];
+
+            if(data.length === 0) list.innerHTML = "<small>Carpeta vacía.</small>";
+            else {
+                list.innerHTML = data.map(d => `
+                    <div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #eee;">
+                        <div><i class="fas fa-file-pdf" style="color:var(--danger)"></i> ${d.name}</div>
+                        <small>${d.date} - Subido por: ${d.uploader}</small>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // --- CALIFICACIONES ---
+        function submitRating() {
+            const score = document.getElementById('adminScoreInput').value;
+            const fb = document.getElementById('adminFeedbackInput').value;
+            
+            if(!score) return alert("Pon una nota.");
+
+            const rating = { score: score, feedback: fb, date: new Date().toLocaleDateString() };
+            localStorage.setItem(DB_RATING, JSON.stringify(rating));
+            alert("Calificación guardada.");
+        }
+
+        function loadRating() {
+            const rating = JSON.parse(localStorage.getItem(DB_RATING));
+            if(rating && currentUserRole === 'user') {
+                document.getElementById('scoreValue').innerText = rating.score + "/5.0";
+                document.getElementById('feedbackText').innerText = `"${rating.feedback}" - ${rating.date}`;
+                
+                // Estrellas
+                let stars = "";
+                for(let i=1; i<=5; i++) {
+                    if(i <= rating.score) stars += '<i class="fas fa-star"></i>';
+                    else if(i-0.5 <= rating.score) stars += '<i class="fas fa-star-half-alt"></i>';
+                    else stars += '<i class="far fa-star"></i>';
+                }
+                document.getElementById('starsContainer').innerHTML = stars;
+            }
+        }
+    </script>
+</body>
+</html>

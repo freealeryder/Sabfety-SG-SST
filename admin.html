@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | SG-SST</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="dashboard-body admin-theme">
+    <div class="sidebar admin-sidebar">
+        <div class="logo">ADMIN <span>PANEL</span></div>
+        <ul>
+            <li onclick="showSection('usersSection')" class="active"><a href="#"><i class="fas fa-users-cog"></i> Gestión Usuarios</a></li>
+            <li onclick="showSection('commentsSection')"><a href="#"><i class="fas fa-comments"></i> Moderar Comentarios</a></li>
+            <li onclick="showSection('statsSection')"><a href="#"><i class="fas fa-chart-pie"></i> Reporte Global</a></li>
+            <li><a href="#" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Salir del Sistema</a></li>
+        </ul>
+        <div class="sidebar-footer">
+            <p>Versión 1.0.0</p>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <header class="dash-header">
+            <h2>Panel de Control Central</h2>
+            <div class="admin-badge"><i class="fas fa-shield-alt"></i> Super Admin</div>
+        </header>
+
+        <!-- Tarjetas de Resumen Rápido -->
+        <div class="dashboard-cards">
+            <div class="card-stat admin-card">
+                <div class="icon-stat"><i class="fas fa-users"></i></div>
+                <div>
+                    <h3>Usuarios Totales</h3>
+                    <h2 id="totalUsers">0</h2>
+                </div>
+            </div>
+            <div class="card-stat admin-card">
+                <div class="icon-stat"><i class="fas fa-comment-dots"></i></div>
+                <div>
+                    <h3>Comentarios Activos</h3>
+                    <h2 id="totalComments">0</h2>
+                </div>
+            </div>
+            <div class="card-stat admin-card">
+                <div class="icon-stat"><i class="fas fa-server"></i></div>
+                <div>
+                    <h3>Estado del Sistema</h3>
+                    <h2 style="color: #2ecc71;">En Línea</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 1: GESTIÓN DE USUARIOS -->
+        <div id="usersSection" class="content-section fade-in">
+            <div class="section-header">
+                <h3><i class="fas fa-list"></i> Base de Datos de Usuarios</h3>
+                <button onclick="exportData()" class="btn-small"><i class="fas fa-download"></i> Exportar Datos (Simulado)</button>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Empresa</th>
+                            <th>Email</th>
+                            <th>Fecha Registro</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTableBody">
+                        <!-- JS Llenará esto -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 2: MODERACIÓN DE COMENTARIOS -->
+        <div id="commentsSection" class="content-section fade-in" style="display:none;">
+            <div class="section-header">
+                <h3><i class="fas fa-comments"></i> Moderación de Contenido</h3>
+                <button onclick="deleteAllComments()" class="btn-small btn-danger"><i class="fas fa-trash-alt"></i> Limpiar Todo</button>
+            </div>
+            <div id="adminCommentsList" class="comments-list">
+                <!-- JS Llenará esto -->
+            </div>
+        </div>
+
+        <!-- SECCIÓN 3: ESTADÍSTICAS -->
+        <div id="statsSection" class="content-section fade-in" style="display:none;">
+            <h3><i class="fas fa-chart-bar"></i> Métricas del Sistema</h3>
+            <p>Aquí se visualizarían gráficos detallados de actividad (Simulación).</p>
+            <div class="fake-graph">
+                <div class="bar" style="height: 40%"></div>
+                <div class="bar" style="height: 70%"></div>
+                <div class="bar" style="height: 50%"></div>
+                <div class="bar" style="height: 90%"></div>
+                <div class="bar" style="height: 60%"></div>
+            </div>
+        </div>
+
+    </div>
+    <script src="script.js"></script>
+    <script>
+        // Protección de ruta admin estricta
+        const curr = JSON.parse(localStorage.getItem('currentUser'));
+        if (!curr || curr.role !== 'admin') {
+            window.location.href = 'login.html';
+        }
+
+        // Lógica de pestañas simple para el admin
+        function showSection(sectionId) {
+            document.getElementById('usersSection').style.display = 'none';
+            document.getElementById('commentsSection').style.display = 'none';
+            document.getElementById('statsSection').style.display = 'none';
+            
+            document.getElementById(sectionId).style.display = 'block';
+            
+            // Actualizar clase activa en sidebar (visual)
+            const items = document.querySelectorAll('.sidebar li');
+            items.forEach(i => i.classList.remove('active'));
+            // (En un caso real se buscaría el elemento clickeado, aquí simplificado)
+        }
+
+        function exportData() {
+            alert("Generando reporte CSV de todos los usuarios registrados...");
+        }
+
+        function deleteAllComments() {
+            if(confirm("¿ESTÁ SEGURO? Esto borrará todos los comentarios del sistema.")) {
+                localStorage.removeItem('comments');
+                initAdmin(); // Recargar
+                alert("Base de datos de comentarios limpiada.");
+            }
+        }
+    </script>
+</body>
+</html>
